@@ -1,0 +1,2860 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#F4F2EC" />
+  <meta name="description" content="ThermoSync Field Manual — Offline-first ISO 7243 WBGT Heat Stress &amp; NIOSH/ACSM Hydration Planner aligned with UN SDG 13, 3, and 6." />
+  <title>ThermoSync — Field Heat &amp; Hydration Manual</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23F4F2EC' stroke='%23141413' stroke-width='3'/%3E%3Ccircle cx='32' cy='25' r='10' fill='none' stroke='%23FF4D00' stroke-width='3'/%3E%3Cpath d='M32 38c-6 7-10 11-10 16a10 10 0 0 0 20 0c0-5-4-9-10-16z' fill='%230057FF' stroke='%23141413' stroke-width='2'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <style>
+    :root {
+      --bg-paper: #F4F2EC;
+      --bg-stone: #EAE6DC;
+      --ink: #141413;
+      --ink-muted: #4A4842;
+      --signal-orange: #FF4D00;
+      --cobalt-blue: #0057FF;
+      --border-w: 1.5px;
+      --radius-sm: 4px;
+      --radius-md: 6px;
+      --font-main: 'Calibri', 'Carlito', 'Segoe UI', sans-serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background-color: #DCD7CA;
+      color: var(--ink);
+      font-family: var(--font-main);
+      font-size: 15px;
+      line-height: 1.4;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .tabular, .num {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Mobile-native centered shell */
+    .app-shell {
+      max-width: 430px;
+      width: 100%;
+      height: 100dvh;
+      margin: 0 auto;
+      background-color: var(--bg-paper);
+      border-left: var(--border-w) solid var(--ink);
+      border-right: var(--border-w) solid var(--ink);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+    }
+
+    @media (max-width: 430px) {
+      .app-shell {
+        border-left: none;
+        border-right: none;
+      }
+    }
+
+    /* Pinned Top Bar */
+    .top-bar {
+      flex-shrink: 0;
+      background-color: var(--bg-paper);
+      border-bottom: var(--border-w) solid var(--ink);
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      z-index: 20;
+    }
+
+    .brand-lockup {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .brand-mark {
+      width: 26px;
+      height: 26px;
+      flex-shrink: 0;
+      border: var(--border-w) solid var(--ink);
+      border-radius: var(--radius-sm);
+      background: var(--bg-stone);
+      display: grid;
+      place-items: center;
+    }
+
+    .brand-title-wrap {
+      min-width: 0;
+    }
+
+    .brand-title {
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      line-height: 1.1;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--ink-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .status-chip {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 3px 6px;
+      border: var(--border-w) solid var(--ink);
+      border-radius: var(--radius-sm);
+      background: var(--bg-stone);
+      color: var(--ink);
+    }
+
+    .status-chip.is-offline {
+      border-color: var(--signal-orange);
+      color: var(--signal-orange);
+    }
+
+    /* Main Scrollable Viewport */
+    .view-container {
+      flex: 1;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 14px;
+      scroll-behavior: smooth;
+    }
+
+    .screen {
+      display: none;
+    }
+
+    .screen.is-active {
+      display: block;
+    }
+
+    /* Pinned Bottom Dock */
+    .bottom-dock {
+      flex-shrink: 0;
+      background-color: var(--bg-paper);
+      border-top: var(--border-w) solid var(--ink);
+      padding: 10px 14px;
+      z-index: 20;
+    }
+
+    .bottom-dock.is-hidden {
+      display: none;
+    }
+
+    /* Typography & Structural Primitives */
+    h1, h2, h3, p {
+      margin: 0;
+    }
+
+    .kicker {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+    }
+
+    .section-title {
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      margin-top: 2px;
+    }
+
+    .panel {
+      background-color: var(--bg-paper);
+      border: var(--border-w) solid var(--ink);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+
+    .panel-stone {
+      background-color: var(--bg-stone);
+      border: var(--border-w) solid var(--ink);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+
+    .divider {
+      height: 1.5px;
+      background-color: var(--ink);
+      margin: 10px 0;
+      opacity: 0.2;
+    }
+
+    /* Buttons */
+    .btn {
+      font-family: var(--font-main);
+      font-size: 14px;
+      font-weight: 700;
+      border: var(--border-w) solid var(--ink);
+      border-radius: var(--radius-sm);
+      padding: 10px 14px;
+      background: var(--bg-paper);
+      color: var(--ink);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background-color 0.12s ease, transform 0.08s ease;
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-block {
+      width: 100%;
+    }
+
+    .btn-primary {
+      background-color: var(--ink);
+      color: var(--bg-paper);
+    }
+
+    .btn-cobalt {
+      background-color: var(--cobalt-blue);
+      color: #FFFFFF;
+      border-color: var(--ink);
+    }
+
+    .btn-orange {
+      background-color: var(--signal-orange);
+      color: #FFFFFF;
+      border-color: var(--ink);
+    }
+
+    .btn-outline-orange {
+      background-color: var(--bg-paper);
+      color: var(--signal-orange);
+      border-color: var(--signal-orange);
+    }
+
+    .btn-sm {
+      padding: 5px 9px;
+      font-size: 12px;
+    }
+
+    .btn-icon {
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      border-radius: 50%;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    /* Badges & Tags */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 3px 8px;
+      border: var(--border-w) solid var(--ink);
+      border-radius: var(--radius-sm);
+      background: var(--bg-stone);
+    }
+
+    .badge-orange {
+      background: var(--signal-orange);
+      color: #FFFFFF;
+      border-color: var(--ink);
+    }
+
+    .badge-cobalt {
+      background: var(--cobalt-blue);
+      color: #FFFFFF;
+      border-color: var(--ink);
+    }
+
+    .badge-muted {
+      background: var(--bg-stone);
+      color: var(--ink);
+    }
+
+    /* Screen 1: Welcome */
+    .sdg-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 12px 0;
+    }
+
+    .sdg-cell {
+      border: var(--border-w) solid var(--ink);
+      border-radius: var(--radius-sm);
+      background: var(--bg-stone);
+      padding: 8px;
+    }
+
+    .sdg-num {
+      font-size: 18px;
+      font-weight: 700;
+      line-height: 1.1;
+    }
+
+    .sdg-label {
+      font-size: 11px;
+      color: var(--ink-muted);
+      margin-top: 2px;
+    }
+
+    .pillar-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .pillar-item {
+      border: var(--border-w) solid var(--ink);
+      border-radius: var(--radius-sm);
+      padding: 9px 10px;
+      background: var(--bg-paper);
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+    }
+
+    .pillar-code {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border: var(--border-w) solid var(--ink);
+      background: var(--bg-stone);
+      border-radius: var(--radius-sm);
+      flex-shrink: 0;
+    }
+
+    /* Screen 2: ToS */
+    .tos-scroll {
+      max-height: 46dvh;
+      overflow-y: auto;
+      border: var(--border-w) solid var(--ink);
+      border-radius: var(--radius-md);
+      background: var(--bg-stone);
+      padding: 12px;
+      margin: 10px 0 12px 0;
+      font-size: 13.5px;
+    }
+
+    .tos-scroll h3 {
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin: 10px 0 4px 0;
+    }
+
+    .tos-scroll h3:first-child {
+      margin-top: 0;
+    }
+
+    .tos-alert-box {
+      border: var(--border-w) solid var(--signal-orange);
+      background: var(--bg-paper);
+      padding: 9px 10px;
+      border-radius: var(--radius-sm);
+      margin: 8px 0;
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      border: var(--border-w) solid var(--ink);
+      border-radius: var(--radius-sm);
+      padding: 10px;
+      background: var(--bg-paper);
+      cursor: pointer;
+      margin-bottom: 12px;
+      font-size: 13.5px;
+      font-weight: 600;
+    }
+
+    .checkbox-row input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      margin: 2px 0 0 0;
+      accent-color: var(--ink);
+      flex-shrink: 0;
+    }
+
+    /* Screen 3: Setup */
+    .field-group {
+      margin-bottom: 14px;
+    }
+
+    .field-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 6px;
+    }
+
+    .field-hint {
+      font-size: 11px;
+      font-weight: 400;
+      text-transform: none;
+      letter-spacing: 0;
+      color: var(--ink-muted);
+    }
+
+    .search-row {
+      display: flex;
+      gap: 6px;
+      position: relative;
+    }
+
+    .input-box {
+      width: 100%;
+      font-family: var(--font-main);
+      font-size: 14px;
+      padding: 9px 10px;
+      border: var(--border-w) solid var(--ink);
+      border-radius: var(--radius-sm);
+      background: var(--bg-paper);
+      color: var(--ink);
+      outline: none;
+    }
+
+    .input-box:focus {
+      background: #FFFFFF;
+    }
+
+    .autocomplete-list {
+      border: var(--border-w) solid var(--ink);
+      border-radius: var(--radius-sm);
+      background: var(--bg-paper);
+      margin-top: 4px;
+      max-height: 170px;
+      overflow-y: auto;
+      display: none;
+    }
+
+    .autocomplete-list.is-open {
+      display: block;
+    }
+
+    .autocomplete-item {
+      padding: 8px 10px;
+      border-bottom: 1px solid rgba(20, 20, 19, 0.2);
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+    }
+
+    .autocomplete-item:last-child {
+      border-bottom: none;
+    }
+
+    .autocomplete-item:hover {
+      background: var(--bg-stone);
+    }
+
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .preset-btn {
+      font-family: var(--font-main);
+      font-size: 12px;
+      font-weight: 700;
+      text-align: left;
+      padding: 7px 9px;
+      border: var(--border-w) solid var(--ink);
+      border-radius: var(--radius-sm);
+      background: var(--bg-stone);
+      color: var(--ink);
+      cursor: pointer;
+    }
+
+    .preset-btn.is-selected {
+      background: var(--ink);
+      color: var(--bg-paper);
+    }
+
+    /* Tactile Segmented Controls */
+    .seg-group {
+      display: flex;
+      border: var(--border-w) solid var(--ink);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      background: var(--bg-stone);
+    }
+
+    .seg-btn {
+      flex: 1;
+      font-family: var(--font-main);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 8px 4px;
+      border: none;
+      border-right: var(--border-w) solid var(--ink);
+      background: transparent;
+      color: var(--ink);
+      cursor: pointer;
+      text-align: center;
+      line-height: 1.2;
+    }
+
+    .seg-btn:last-child {
+      border-right: none;
+    }
+
+    .seg-btn.is-active {
+      background: var(--ink);
+      color: var(--bg-paper);
+    }
+
+    .seg-sub {
+      display: block;
+      font-size: 10px;
+      font-weight: 400;
+      opacity: 0.85;
+      margin-top: 2px;
+    }
+
+    /* Stepper */
+    .stepper {
+      display: flex;
+      align-items: center;
+      border: var(--border-w) solid var(--ink);
+      border-radius: var(--radius-sm);
+      background: var(--bg-paper);
+      overflow: hidden;
+    }
+
+    .stepper-btn {
+      width: 44px;
+      height: 40px;
+      border: none;
+      background: var(--bg-stone);
+      color: var(--ink);
+      font-size: 18px;
+      font-weight: 700;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+
+    .stepper-btn:first-child {
+      border-right: var(--border-w) solid var(--ink);
+    }
+
+    .stepper-btn:last-child {
+      border-left: var(--border-w) solid var(--ink);
+    }
+
+    .stepper-val {
+      flex: 1;
+      text-align: center;
+      font-weight: 700;
+      font-size: 15px;
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .select-box {
+      width: 100%;
+      font-family: var(--font-main);
+      font-size: 14px;
+      font-weight: 700;
+      padding: 9px 10px;
+      border: var(--border-w) solid var(--ink);
+      border-radius: var(--radius-sm);
+      background: var(--bg-paper);
+      color: var(--ink);
+    }
+
+    /* Screen 4: Plan Dashboard */
+    .wbgt-hero {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .wbgt-value {
+      font-size: 42px;
+      font-weight: 700;
+      line-height: 1;
+      letter-spacing: -0.02em;
+    }
+
+    .wbgt-unit {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--ink-muted);
+    }
+
+    .telemetry-drawer {
+      display: none;
+      margin-top: 10px;
+      padding: 8px 10px;
+      background: var(--bg-stone);
+      border: var(--border-w) solid var(--ink);
+      border-radius: var(--radius-sm);
+      font-size: 12px;
+    }
+
+    .telemetry-drawer.is-open {
+      display: block;
+    }
+
+    .regime-box {
+      margin-top: 10px;
+      padding: 9px 10px;
+      border: var(--border-w) solid var(--ink);
+      border-radius: var(--radius-sm);
+      background: var(--bg-stone);
+    }
+
+    .regime-box.is-alert {
+      border-color: var(--signal-orange);
+    }
+
+    .metric-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin: 10px 0;
+    }
+
+    .metric-cell {
+      border: var(--border-w) solid var(--ink);
+      border-radius: var(--radius-sm);
+      background: var(--bg-stone);
+      padding: 8px 6px;
+      text-align: center;
+    }
+
+    .metric-val {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--cobalt-blue);
+      line-height: 1.15;
+    }
+
+    .metric-lbl {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+      margin-top: 3px;
+    }
+
+    .notice-bar {
+      padding: 7px 9px;
+      border: var(--border-w) solid var(--ink);
+      border-radius: var(--radius-sm);
+      background: var(--bg-stone);
+      font-size: 12px;
+      margin-top: 6px;
+    }
+
+    .notice-bar.is-cobalt {
+      border-color: var(--cobalt-blue);
+    }
+
+    .notice-bar.is-orange {
+      border-color: var(--signal-orange);
+    }
+
+    /* Clean Collapsible Accordions */
+    details.accordion {
+      padding: 0;
+    }
+
+    details.accordion > summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 11px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      user-select: none;
+    }
+
+    details.accordion > summary::-webkit-details-marker {
+      display: none;
+    }
+
+    details.accordion > summary::after {
+      content: '+';
+      font-size: 16px;
+      font-weight: 700;
+      width: 24px;
+      height: 24px;
+      display: grid;
+      place-items: center;
+      border: var(--border-w) solid var(--ink);
+      border-radius: var(--radius-sm);
+      background: var(--bg-stone);
+      flex-shrink: 0;
+    }
+
+    details.accordion[open] > summary::after {
+      content: '-';
+    }
+
+    details.accordion[open] > summary {
+      border-bottom: 1px solid rgba(20, 20, 19, 0.2);
+    }
+
+    .accordion-body {
+      padding: 10px 12px 12px 12px;
+    }
+
+    details.inline-details {
+      margin-top: 8px;
+      border: 1px solid rgba(20, 20, 19, 0.3);
+      border-radius: var(--radius-sm);
+      background: var(--bg-stone);
+    }
+
+    details.inline-details > summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 7px 9px;
+      font-size: 12px;
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: var(--ink);
+    }
+
+    details.inline-details > summary::-webkit-details-marker {
+      display: none;
+    }
+
+    details.inline-details > summary::after {
+      content: '+';
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    details.inline-details[open] > summary::after {
+      content: '-';
+    }
+
+    .inline-details-body {
+      padding: 0 9px 9px 9px;
+      font-size: 12px;
+    }
+
+    /* SVG Thermal Curve */
+    .chart-wrap {
+      width: 100%;
+      overflow: hidden;
+    }
+
+    .chart-tooltip {
+      margin-top: 6px;
+      padding: 7px 9px;
+      border: var(--border-w) solid var(--ink);
+      border-radius: var(--radius-sm);
+      background: var(--bg-stone);
+      font-size: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Map Container */
+    .map-panel {
+      display: none;
+      margin-top: 10px;
+    }
+
+    .map-panel.is-open {
+      display: block;
+    }
+
+    #refill-map {
+      width: 100%;
+      height: 220px;
+      border: var(--border-w) solid var(--ink);
+      border-radius: var(--radius-sm);
+      background: var(--bg-stone);
+      z-index: 1;
+    }
+
+    #refill-map .leaflet-tile-pane {
+      filter: saturate(0.5) sepia(0.16) brightness(1.03);
+    }
+
+    .map-pin-list {
+      margin-top: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .map-pin-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 8px;
+      border: 1px solid var(--ink);
+      border-radius: var(--radius-sm);
+      background: var(--bg-stone);
+      font-size: 12px;
+    }
+
+    /* Schedule Timeline */
+    .schedule-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      margin-top: 8px;
+    }
+
+    .sched-item {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 8px 10px;
+      border: var(--border-w) solid var(--ink);
+      border-radius: var(--radius-sm);
+      background: var(--bg-paper);
+    }
+
+    .sched-item.is-shade {
+      border-left: 5px solid var(--signal-orange);
+    }
+
+    .sched-item.is-hydrate {
+      border-left: 5px solid var(--cobalt-blue);
+    }
+
+    .sched-item.is-done {
+      opacity: 0.55;
+      background: var(--bg-stone);
+    }
+
+    .sched-time {
+      font-size: 13px;
+      font-weight: 700;
+      min-width: 44px;
+    }
+
+    .sched-body {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .sched-tag {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .sched-tag.is-cobalt {
+      color: var(--cobalt-blue);
+    }
+
+    .sched-tag.is-orange {
+      color: var(--signal-orange);
+    }
+
+    .sched-desc {
+      font-size: 12.5px;
+    }
+
+    /* Dock Controls */
+    .dock-grid {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .timer-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(20, 20, 19, 0.72);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 12px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.is-open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-height: 86dvh;
+      overflow-y: auto;
+      background: var(--bg-paper);
+      border: 2px solid var(--ink);
+      border-radius: var(--radius-md);
+      padding: 14px;
+    }
+
+    .triage-col {
+      border: var(--border-w) solid var(--ink);
+      border-radius: var(--radius-sm);
+      padding: 10px;
+      margin-top: 10px;
+      background: var(--bg-stone);
+    }
+
+    .triage-col.is-critical {
+      border-color: var(--signal-orange);
+      background: var(--bg-paper);
+    }
+
+    .triage-col ul {
+      margin: 6px 0 0 18px;
+      padding: 0;
+      font-size: 13px;
+    }
+
+    .triage-col li {
+      margin-bottom: 4px;
+    }
+
+    /* Onboarding 3-Slide Swipeable Carousel */
+    .intro-carousel {
+      display: flex;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scroll-behavior: smooth;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .intro-carousel::-webkit-scrollbar {
+      display: none;
+    }
+
+    .intro-slide {
+      flex: 0 0 100%;
+      scroll-snap-align: start;
+      border: var(--border-w) solid var(--ink);
+      border-radius: var(--radius-md);
+      background: var(--bg-paper);
+      padding: 18px 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 310px;
+    }
+
+    .intro-illus {
+      width: 56px;
+      height: 56px;
+      border: var(--border-w) solid var(--ink);
+      border-radius: var(--radius-md);
+      background: var(--bg-stone);
+      display: grid;
+      place-items: center;
+      margin-bottom: 14px;
+    }
+
+    .intro-slide-num {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+      margin-bottom: 6px;
+    }
+
+    .intro-slide-title {
+      font-size: 21px;
+      font-weight: 700;
+      line-height: 1.2;
+      margin-bottom: 10px;
+    }
+
+    .intro-slide-body {
+      font-size: 14.5px;
+      line-height: 1.48;
+      color: var(--ink-muted);
+    }
+
+    .intro-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .intro-dots {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .intro-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      border: var(--border-w) solid var(--ink);
+      background: var(--bg-stone);
+      padding: 0;
+      cursor: pointer;
+      transition: width 0.15s ease, background-color 0.15s ease;
+    }
+
+    .intro-dot.is-active {
+      width: 24px;
+      background: var(--ink);
+    }
+
+    .standards-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      justify-content: center;
+      padding: 10px;
+      border: var(--border-w) solid var(--ink);
+      border-radius: var(--radius-md);
+      background: var(--bg-stone);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--ink-muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Pinned Top Bar -->
+    <header class="top-bar">
+      <div class="brand-lockup">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+            <circle cx="12" cy="9" r="4.5" stroke="#FF4D00" stroke-width="2"/>
+            <path d="M12 15c-3 3.5-5 5.5-5 8a5 5 0 0 0 10 0c0-2.5-2-4.5-5-8z" fill="#0057FF" stroke="#141413" stroke-width="1.5"/>
+          </svg>
+        </div>
+        <div class="brand-title-wrap">
+          <div class="brand-title">THERMOSYNC</div>
+          <div class="brand-sub" id="topbar-subtitle">Field Heat &amp; Hydration Manual</div>
+        </div>
+      </div>
+      <div class="top-actions">
+        <span class="status-chip" id="net-status-chip">ONLINE</span>
+        <button type="button" class="btn btn-sm" id="btn-replay-intro" style="display:none;" title="Replay Intro">Intro</button>
+        <button type="button" class="btn btn-sm" id="btn-edit-setup" style="display:none;" title="Edit Setup">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>
+          </svg>
+          Edit
+        </button>
+      </div>
+    </header>
+
+    <!-- Scrollable Main Area -->
+    <main class="view-container" id="main-scroll">
+
+      <!-- SCREEN 1: WELCOME (3-SLIDE SWIPEABLE INTRO) -->
+      <section id="view-welcome" class="screen">
+        <div class="intro-carousel" id="intro-carousel" aria-label="ThermoSync Onboarding">
+          <!-- Slide 1: The Problem -->
+          <article class="intro-slide">
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+                <div class="intro-illus" aria-hidden="true">
+                  <svg width="30" height="30" viewBox="0 0 24 24" fill="none">
+                    <circle cx="12" cy="12" r="5" stroke="#FF4D00" stroke-width="2.2"/>
+                    <path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8" stroke="#FF4D00" stroke-width="2" stroke-linecap="round"/>
+                  </svg>
+                </div>
+                <span class="badge">01 / 03 • The Problem</span>
+              </div>
+              <div class="intro-slide-title">Air temperature doesn't tell the full story.</div>
+              <p class="intro-slide-body">
+                Direct sunlight and high humidity push your body far harder than a standard weather forecast shows. ThermoSync measures true outdoor heat load where you are standing.
+              </p>
+            </div>
+            <div style="margin-top: 16px; display: flex; justify-content: space-between; align-items: center;">
+              <span class="kicker">Swipe or tap Next</span>
+              <button type="button" class="btn btn-sm btn-primary intro-next-btn" data-next="1">Next &rarr;</button>
+            </div>
+          </article>
+
+          <!-- Slide 2: Your Personal Plan -->
+          <article class="intro-slide">
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+                <div class="intro-illus" aria-hidden="true">
+                  <svg width="30" height="30" viewBox="0 0 24 24" fill="none">
+                    <path d="M12 3c-4 5-6.5 8-6.5 11.5a6.5 6.5 0 0 0 13 0C18.5 11 16 8 12 3z" fill="#0057FF" stroke="#141413" stroke-width="1.8"/>
+                    <path d="M9.5 15.5a2.5 2.5 0 0 0 2.5 2.5" stroke="#F4F2EC" stroke-width="1.8" stroke-linecap="round"/>
+                  </svg>
+                </div>
+                <span class="badge badge-cobalt">02 / 03 • Your Plan</span>
+              </div>
+              <div class="intro-slide-title">Exact water &amp; shade timing.</div>
+              <p class="intro-slide-body">
+                Enter your activity, duration, and weight in 10 seconds. Get a step-by-step schedule telling you how much water to pack, when to sip, and when to take shade breaks.
+              </p>
+            </div>
+            <div style="margin-top: 16px; display: flex; justify-content: space-between; align-items: center;">
+              <span class="kicker">Swipe or tap Next</span>
+              <button type="button" class="btn btn-sm btn-primary intro-next-btn" data-next="2">Next &rarr;</button>
+            </div>
+          </article>
+
+          <!-- Slide 3: Alerts & Triage -->
+          <article class="intro-slide">
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+                <div class="intro-illus" aria-hidden="true">
+                  <svg width="30" height="30" viewBox="0 0 24 24" fill="none">
+                    <path d="M12 3l8 3.5v5.5c0 4.8-3.4 8.7-8 10-4.6-1.3-8-5.2-8-10V6.5L12 3z" stroke="#141413" stroke-width="2" fill="#F4F2EC"/>
+                    <path d="M12 8v8M8 12h8" stroke="#FF4D00" stroke-width="2.4" stroke-linecap="round"/>
+                  </svg>
+                </div>
+                <span class="badge badge-orange">03 / 03 • Alerts &amp; Triage</span>
+              </div>
+              <div class="intro-slide-title">Built for the field, even offline.</div>
+              <p class="intro-slide-body">
+                Enable automatic sip reminders, locate nearby drinking water refills, and keep life-saving heat exhaustion vs. heat stroke first-aid steps one tap away.
+              </p>
+            </div>
+            <div style="margin-top: 16px;">
+              <button type="button" class="btn btn-primary btn-block" id="btn-welcome-start">
+                Get Started &rarr;
+              </button>
+            </div>
+          </article>
+        </div>
+
+        <div class="intro-controls">
+          <div class="intro-dots" id="intro-dots" role="tablist" aria-label="Onboarding slides">
+            <button type="button" class="intro-dot is-active" data-slide="0" aria-label="Slide 1"></button>
+            <button type="button" class="intro-dot" data-slide="1" aria-label="Slide 2"></button>
+            <button type="button" class="intro-dot" data-slide="2" aria-label="Slide 3"></button>
+          </div>
+          <button type="button" class="btn btn-sm" id="btn-welcome-skip">Skip &rarr;</button>
+        </div>
+
+        <div class="standards-strip">
+          <span>UN SDG 13 • SDG 3 • SDG 6</span>
+          <span>|</span>
+          <span>ISO 7243 • NIOSH • ACGIH</span>
+          <span>|</span>
+          <span>100% Offline-Ready</span>
+        </div>
+      </section>
+
+      <!-- SCREEN 2: TERMS OF SERVICE & CLINICAL SAFETY GATE -->
+      <section id="view-tos" class="screen">
+        <div class="panel">
+          <div class="kicker">Clinical &amp; Occupational Safety Gate</div>
+          <h2 class="section-title">Terms of Use &amp; Physiological Caveats</h2>
+
+          <div class="tos-scroll" id="tos-scroll-box">
+            <h3>1. Informational &amp; Occupational Decision Support</h3>
+            <p>ThermoSync provides heat stress estimates and hydration pacing derived from ISO 7243, NIOSH, ACGIH TLV, and ACSM guidelines. It is an educational and occupational planning aid—not a medical device, clinical diagnosis, or substitute for on-site safety supervision.</p>
+
+            <h3>2. Fluid-Restriction Medical Caveats</h3>
+            <p>Standard hydration targets assume healthy renal and cardiovascular function. Individuals with heart failure, chronic kidney disease, SIADH, or those taking diuretics or fluid-restricting medications must consult their physician before following calculated fluid volumes.</p>
+
+            <div class="tos-alert-box">
+              <strong style="color: var(--signal-orange); text-transform: uppercase; font-size: 12px; letter-spacing: 0.04em;">3. Critical Aspiration Guardrail (Heat Stroke)</strong>
+              <p style="margin-top: 4px; font-size: 13px;">
+                <strong>NEVER give oral fluids</strong> to any person showing signs of Heat Stroke (confusion, altered mental status, slurred speech, seizures, or collapse). Oral hydration in an impaired person creates a severe pulmonary aspiration hazard. Call emergency services immediately and initiate rapid external cooling.
+              </p>
+            </div>
+
+            <h3>4. Local-Only Storage &amp; Sensor Consent</h3>
+            <p>Your acceptance, body mass, workload profile, and cached weather data are stored strictly in your device's localStorage. GPS coordinates are used solely for on-device weather and OpenStreetMap refill station queries.</p>
+          </div>
+
+          <label class="checkbox-row" for="tos-checkbox">
+            <input type="checkbox" id="tos-checkbox" />
+            <span>I have read and understood the clinical caveats, fluid-restriction warning, Heat Stroke aspiration guardrail, and local storage policy.</span>
+          </label>
+
+          <button type="button" class="btn btn-primary btn-block" id="btn-tos-accept" disabled>
+            Accept &amp; Continue to Setup
+          </button>
+        </div>
+      </section>
+
+      <!-- SCREEN 3: FIELD EXPOSURE & HYDRATION SETUP -->
+      <section id="view-setup" class="screen">
+        <div class="panel">
+          <div class="field-label">
+            <span>Location &amp; Micro-Climate</span>
+            <span class="field-hint" id="setup-loc-status">Select city, GPS, or preset</span>
+          </div>
+
+          <div class="search-row">
+            <input type="text" id="city-search-input" class="input-box" placeholder="Search any city or campus..." autocomplete="off" />
+            <button type="button" class="btn btn-cobalt btn-sm" id="btn-live-gps" style="white-space: nowrap;">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/>
+              </svg>
+              Live GPS
+            </button>
+          </div>
+          <div id="city-autocomplete" class="autocomplete-list"></div>
+
+          <div class="kicker" style="margin-top: 10px;">Offline Diurnal Presets (Zero-Network Fallback)</div>
+          <div class="preset-grid" id="preset-grid">
+            <button type="button" class="preset-btn" data-preset="amaravati">Amaravati, IN</button>
+            <button type="button" class="preset-btn" data-preset="newdelhi">New Delhi, IN</button>
+            <button type="button" class="preset-btn" data-preset="phoenix">Phoenix, US</button>
+            <button type="button" class="preset-btn" data-preset="singapore">Singapore, SG</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="field-group">
+            <div class="field-label"><span>Operational Role</span></div>
+            <div class="seg-group" data-seg="role">
+              <button type="button" class="seg-btn" data-val="student">Student / Commute</button>
+              <button type="button" class="seg-btn is-active" data-val="worker">Field Worker</button>
+              <button type="button" class="seg-btn" data-val="athlete">Outdoor Athlete</button>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <div class="field-label"><span>Metabolic Workload</span></div>
+            <div class="seg-group" data-seg="workload">
+              <button type="button" class="seg-btn" data-val="light">Light<span class="seg-sub num">~200 W</span></button>
+              <button type="button" class="seg-btn is-active" data-val="moderate">Moderate<span class="seg-sub num">~300 W</span></button>
+              <button type="button" class="seg-btn" data-val="heavy">Heavy<span class="seg-sub num">~415 W</span></button>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <div class="field-label"><span>Solar Exposure</span></div>
+            <div class="seg-group" data-seg="solar">
+              <button type="button" class="seg-btn is-active" data-val="sun">Direct Sun (Full Load)</button>
+              <button type="button" class="seg-btn" data-val="shade">Covered / Shaded</button>
+            </div>
+          </div>
+
+          <div class="field-group" style="margin-bottom: 0;">
+            <div class="field-label"><span>Heat Acclimatization (ACGIH TLV)</span></div>
+            <div class="seg-group" data-seg="acclim">
+              <button type="button" class="seg-btn is-active" data-val="acclimatized">Acclimatized (&ge;14 Days)</button>
+              <button type="button" class="seg-btn" data-val="unacclimatized">First Week (&lt;7 Days)</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="field-group">
+            <div class="field-label">
+              <span>Body Mass (ACSM 2% Scaling)</span>
+              <span class="field-hint num" id="mass-deficit-hint">Max Safe Deficit: 1400 mL</span>
+            </div>
+            <div class="stepper">
+              <button type="button" class="stepper-btn" id="btn-mass-dec" aria-label="Decrease body mass">-</button>
+              <div class="stepper-val num" id="mass-display">70 kg / 154 lbs</div>
+              <button type="button" class="stepper-btn" id="btn-mass-inc" aria-label="Increase body mass">+</button>
+            </div>
+          </div>
+
+          <div class="two-col">
+            <div>
+              <div class="field-label"><span>Start Hour</span></div>
+              <select id="select-start-hour" class="select-box num">
+                <option value="7">07:00</option>
+                <option value="8">08:00</option>
+                <option value="9">09:00</option>
+                <option value="10" selected>10:00</option>
+                <option value="11">11:00</option>
+                <option value="12">12:00</option>
+                <option value="13">13:00</option>
+                <option value="14">14:00</option>
+                <option value="15">15:00</option>
+              </select>
+            </div>
+            <div>
+              <div class="field-label"><span>Duration</span></div>
+              <select id="select-duration" class="select-box num">
+                <option value="1">1.0 hr</option>
+                <option value="1.5">1.5 hrs</option>
+                <option value="2">2.0 hrs</option>
+                <option value="2.5">2.5 hrs</option>
+                <option value="3" selected>3.0 hrs</option>
+                <option value="3.5">3.5 hrs</option>
+                <option value="4">4.0 hrs</option>
+                <option value="4.5">4.5 hrs</option>
+                <option value="5">5.0 hrs</option>
+                <option value="5.5">5.5 hrs</option>
+                <option value="6">6.0 hrs</option>
+              </select>
+            </div>
+          </div>
+
+          <button type="button" class="btn btn-primary btn-block" id="btn-compute-plan" style="margin-top: 14px;">
+            Compute Field Heat &amp; Hydration Plan
+          </button>
+        </div>
+      </section>
+
+      <!-- SCREEN 4: ACTIVE FIELD PLAN DASHBOARD -->
+      <section id="view-plan" class="screen">
+
+        <!-- Hero ISO 7243 WBGT Card -->
+        <div class="panel" id="card-wbgt">
+          <div class="wbgt-hero">
+            <div>
+              <div class="kicker">Peak Outdoor WBGT (ISO 7243)</div>
+              <div style="display: flex; align-items: baseline; gap: 6px; margin-top: 4px;">
+                <span class="wbgt-value num" id="plan-peak-wbgt">--.-</span>
+                <span class="wbgt-unit">&deg;C</span>
+              </div>
+              <div style="font-size: 12px; color: var(--ink-muted); margin-top: 3px;" id="plan-loc-meta">--</div>
+            </div>
+            <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 6px;">
+              <span class="badge" id="plan-risk-badge">--</span>
+              <button type="button" class="btn btn-icon" id="btn-toggle-telemetry" aria-label="Toggle peak telemetry" title="Raw Peak Telemetry">i</button>
+            </div>
+          </div>
+
+          <div class="telemetry-drawer num" id="telemetry-drawer">
+            <strong>Peak Hour Telemetry (<span id="tel-hour">--:--</span>):</strong><br/>
+            <span id="tel-values">Air --°C • RH --% • Solar -- W/m² • Wind -- m/s</span>
+          </div>
+
+          <div class="regime-box" id="plan-regime-box">
+            <div class="kicker" id="plan-regime-kicker">ACGIH Work / Shade Regime</div>
+            <div style="font-size: 14px; font-weight: 700; margin-top: 2px;" id="plan-regime-title">--</div>
+            <div style="font-size: 12.5px; color: var(--ink-muted); margin-top: 2px;" id="plan-regime-desc">--</div>
+          </div>
+        </div>
+
+        <!-- SDG 6 Hydration & Bottle Refill Card -->
+        <div class="panel">
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <div>
+              <div class="kicker">SDG 6 Hydration &amp; Bottle Plan</div>
+              <div class="section-title">NIOSH / ACSM Calibrated Target</div>
+            </div>
+            <span class="badge badge-cobalt num" id="plan-hourly-badge">-- mL/hr</span>
+          </div>
+
+          <div class="metric-grid" style="margin-bottom: 0;">
+            <div class="metric-cell">
+              <div class="metric-val num" id="plan-total-ml">-- mL</div>
+              <div class="metric-lbl">Total Carry</div>
+            </div>
+            <div class="metric-cell">
+              <div class="metric-val num" id="plan-sip-cadence">-- mL</div>
+              <div class="metric-lbl" id="plan-sip-interval-lbl">Per 15 min</div>
+            </div>
+            <div class="metric-cell">
+              <div class="metric-val num" id="plan-bottle-count">-- x</div>
+              <div class="metric-lbl">750 mL Refills</div>
+            </div>
+          </div>
+
+          <details class="inline-details" id="hydration-details">
+            <summary>Safety Cap &amp; Electrolyte Notes</summary>
+            <div class="inline-details-body">
+              <div class="notice-bar is-cobalt" id="plan-electrolyte-notice" style="display:none; margin-top: 2px;">
+                <strong>Electrolyte Notice (&ge;2.0 hrs exposure):</strong> Include sodium/electrolyte replacement (300–600 mg Na+/hr) alongside water to prevent exercise-associated hyponatremia.
+              </div>
+              <div class="notice-bar num" id="plan-safety-cap-note" style="margin-top: 6px; background: var(--bg-paper);">
+                Safety Cap: --
+              </div>
+            </div>
+          </details>
+        </div>
+
+        <!-- Interactive SVG Hourly Thermal Curve -->
+        <details class="panel accordion" open>
+          <summary>
+            <div>
+              <div class="kicker">Hourly Thermal Curve</div>
+              <div style="font-size: 13.5px; font-weight: 700;">Tap node to inspect hour</div>
+            </div>
+            <span class="badge badge-orange num" style="font-size: 10px; margin-left: auto;">29.5&deg;C Limit</span>
+          </summary>
+          <div class="accordion-body">
+            <div class="chart-wrap" id="wbgt-chart-wrap"></div>
+            <div class="chart-tooltip num" id="chart-tooltip">
+              <span id="chart-tip-hour">Select a node</span>
+              <span id="chart-tip-data" style="color: var(--ink-muted);">--</span>
+            </div>
+          </div>
+        </details>
+
+        <!-- SDG 6 Water Refill & Shade Finder -->
+        <div class="panel">
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <div>
+              <div class="kicker">SDG 6 Water &amp; Shade Access</div>
+              <div style="font-size: 14px; font-weight: 700;">1.5 km Refill &amp; Shelter Finder</div>
+            </div>
+            <button type="button" class="btn btn-cobalt btn-sm" id="btn-toggle-map">Open Map</button>
+          </div>
+
+          <div class="map-panel" id="map-panel">
+            <div id="refill-map"></div>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 6px;">
+              <span class="kicker" id="map-source-label">OSM Overpass (1.5 km)</span>
+              <button type="button" class="btn btn-sm" id="btn-refresh-map">Refresh Pins</button>
+            </div>
+            <div class="map-pin-list" id="map-pin-list"></div>
+          </div>
+        </div>
+
+        <!-- 3-Layer Offline Reminder Engine & Schedule -->
+        <details class="panel accordion" id="schedule-accordion">
+          <summary>
+            <div>
+              <div class="kicker">3-Layer Offline Reminder Engine</div>
+              <div style="font-size: 14px; font-weight: 700;">Hydration &amp; Shade Schedule</div>
+              <div class="num" style="font-size: 11.5px; color: var(--ink-muted); margin-top: 1px;" id="schedule-summary-meta">-- checkpoints • Alerts &amp; .ICS</div>
+            </div>
+          </summary>
+          <div class="accordion-body">
+            <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+              <button type="button" class="btn btn-sm" id="btn-test-alert">Test Alert Now</button>
+              <button type="button" class="btn btn-sm" id="btn-export-ics">Export .ICS Calendar</button>
+            </div>
+            <div class="schedule-list" id="schedule-list"></div>
+          </div>
+        </details>
+
+      </section>
+    </main>
+
+    <!-- Pinned Bottom Action Dock (Active on Screen 4) -->
+    <footer class="bottom-dock is-hidden" id="bottom-dock">
+      <div class="dock-grid">
+        <div class="timer-bar">
+          <button type="button" class="btn btn-cobalt btn-block" id="btn-sip-timer">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5"/><path d="M9 2h6"/>
+            </svg>
+            <span class="num" id="sip-timer-label">Start Sip Timer</span>
+          </button>
+          <button type="button" class="btn btn-sm" id="btn-sip-reset" style="display:none;" title="Reset Timer">Reset</button>
+        </div>
+        <button type="button" class="btn btn-outline-orange" id="btn-open-triage">TRIAGE</button>
+      </div>
+    </footer>
+
+    <!-- Emergency Heat Triage Modal -->
+    <div class="modal-backdrop" id="triage-modal" role="dialog" aria-modal="true" aria-labelledby="triage-title">
+      <div class="modal-card">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <div>
+            <div class="kicker" style="color: var(--signal-orange);">OSHA / Red Cross Protocol</div>
+            <h2 id="triage-title" class="section-title">Emergency Heat Triage</h2>
+          </div>
+          <button type="button" class="btn btn-sm" id="btn-close-triage">Close</button>
+        </div>
+
+        <div class="triage-col">
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <strong>HEAT EXHAUSTION</strong>
+            <span class="badge badge-cobalt">Alert &amp; Oriented</span>
+          </div>
+          <ul>
+            <li><strong>Signs:</strong> Heavy sweating, weakness, dizziness, nausea, headache, normal mental status.</li>
+            <li><strong>Action:</strong> Move immediately to shade or air-conditioned space. Loosen outer gear.</li>
+            <li><strong>Hydration:</strong> Give cool water or electrolyte sips <em>only while fully alert and able to swallow</em>.</li>
+          </ul>
+        </div>
+
+        <div class="triage-col is-critical">
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <strong style="color: var(--signal-orange);">HEAT STROKE (LIFE-THREATENING)</strong>
+            <span class="badge badge-orange">Medical Emergency</span>
+          </div>
+          <ul>
+            <li><strong>Signs:</strong> Confusion, slurred speech, disorientation, seizures, collapse, hot/dry or profusely wet skin.</li>
+            <li><strong>CRITICAL RULE:</strong> <strong>ZERO ORAL FLUIDS.</strong> Do NOT force water—severe pulmonary aspiration risk.</li>
+            <li><strong>Action:</strong> Call emergency services immediately. Initiate rapid external cooling (cold water immersion, ice packs at neck/axilla/groin, wet towels + vigorous fanning) until help arrives.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script>
+    (function () {
+      'use strict';
+
+      /* =========================================================
+         1. CONSTANTS, KEYS & OFFLINE DIURNAL PRESETS
+         ========================================================= */
+      const LS_KEYS = {
+        TOS: 'thermosync_tos_v1',
+        CONFIG: 'thermosync_config_v1',
+        WEATHER: 'thermosync_last_weather_v1'
+      };
+
+      const PRESETS = {
+        amaravati: {
+          id: 'amaravati',
+          label: 'Amaravati, IN',
+          lat: 16.5062,
+          lon: 80.6480,
+          // Hours 7..18
+          hours: [7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18],
+          temperature_2m: [28.5, 30.2, 32.8, 35.1, 37.0, 38.6, 39.4, 39.8, 39.0, 37.4, 35.1, 32.6],
+          relative_humidity_2m: [72, 66, 58, 50, 44, 39, 36, 35, 38, 43, 50, 58],
+          wind_speed_10m: [1.8, 2.1, 2.5, 2.8, 3.1, 3.4, 3.6, 3.5, 3.2, 2.8, 2.3, 1.9],
+          shortwave_radiation: [140, 340, 540, 720, 860, 940, 930, 840, 680, 460, 220, 45]
+        },
+        newdelhi: {
+          id: 'newdelhi',
+          label: 'New Delhi, IN',
+          lat: 28.6139,
+          lon: 77.2090,
+          hours: [7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18],
+          temperature_2m: [27.0, 29.4, 32.5, 35.8, 38.2, 40.1, 41.3, 41.8, 41.0, 39.2, 36.8, 34.0],
+          relative_humidity_2m: [58, 51, 43, 35, 29, 25, 22, 21, 23, 27, 33, 40],
+          wind_speed_10m: [1.5, 1.8, 2.2, 2.6, 3.0, 3.2, 3.3, 3.1, 2.9, 2.5, 2.0, 1.6],
+          shortwave_radiation: [130, 330, 530, 710, 850, 920, 910, 820, 650, 430, 195, 35]
+        },
+        phoenix: {
+          id: 'phoenix',
+          label: 'Phoenix, US',
+          lat: 33.4484,
+          lon: -112.0740,
+          hours: [7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18],
+          temperature_2m: [26.8, 29.5, 32.4, 35.6, 38.4, 40.5, 42.0, 42.8, 42.5, 41.2, 39.0, 36.2],
+          relative_humidity_2m: [34, 29, 24, 19, 16, 14, 13, 12, 13, 15, 18, 22],
+          wind_speed_10m: [1.6, 1.9, 2.2, 2.5, 2.8, 3.2, 3.6, 3.8, 3.7, 3.4, 2.9, 2.3],
+          shortwave_radiation: [150, 360, 580, 770, 910, 990, 985, 890, 730, 510, 260, 60]
+        },
+        singapore: {
+          id: 'singapore',
+          label: 'Singapore, SG',
+          lat: 1.3521,
+          lon: 103.8198,
+          hours: [7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18],
+          temperature_2m: [26.4, 27.6, 29.1, 30.6, 31.8, 32.6, 33.0, 32.8, 32.1, 31.2, 30.0, 28.9],
+          relative_humidity_2m: [88, 84, 78, 73, 69, 66, 65, 67, 70, 74, 79, 83],
+          wind_speed_10m: [1.4, 1.7, 2.1, 2.4, 2.7, 2.9, 3.0, 2.8, 2.6, 2.3, 1.9, 1.5],
+          shortwave_radiation: [110, 290, 480, 650, 780, 840, 820, 730, 580, 390, 180, 30]
+        }
+      };
+
+      /* =========================================================
+         2. APPLICATION STATE
+         ========================================================= */
+      const state = {
+        config: {
+          lat: PRESETS.amaravati.lat,
+          lon: PRESETS.amaravati.lon,
+          label: PRESETS.amaravati.label,
+          presetId: 'amaravati',
+          role: 'worker',
+          workload: 'moderate',
+          solar: 'sun',
+          acclim: 'acclimatized',
+          massKg: 70,
+          startHour: 10,
+          duration: 3
+        },
+        weather: null,
+        plan: null,
+        timer: {
+          running: false,
+          totalSeconds: 900,
+          remainingSeconds: 900,
+          intervalId: null
+        },
+        map: {
+          instance: null,
+          markersLayer: null,
+          loadedForKey: null
+        },
+        completedCheckpoints: {}
+      };
+
+      /* =========================================================
+         3. DOM REFERENCES
+         ========================================================= */
+      const $ = (id) => document.getElementById(id);
+
+      const views = {
+        welcome: $('view-welcome'),
+        tos: $('view-tos'),
+        setup: $('view-setup'),
+        plan: $('view-plan')
+      };
+
+      /* =========================================================
+         4. NETWORK & STORAGE HELPERS
+         ========================================================= */
+      function updateNetworkChip() {
+        const chip = $('net-status-chip');
+        if (navigator.onLine) {
+          chip.textContent = 'ONLINE';
+          chip.classList.remove('is-offline');
+        } else {
+          chip.textContent = 'OFFLINE';
+          chip.classList.add('is-offline');
+        }
+      }
+
+      async function fetchWithTimeout(url, options = {}, timeoutMs = 6000) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), timeoutMs);
+        try {
+          const res = await fetch(url, { ...options, signal: controller.signal });
+          clearTimeout(timer);
+          return res;
+        } catch (err) {
+          clearTimeout(timer);
+          throw err;
+        }
+      }
+
+      function saveJSON(key, val) {
+        try {
+          localStorage.setItem(key, JSON.stringify(val));
+        } catch (e) {
+          // Ignore quota errors gracefully
+        }
+      }
+
+      function loadJSON(key) {
+        try {
+          const raw = localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : null;
+        } catch (e) {
+          return null;
+        }
+      }
+
+      /* =========================================================
+         5. PHYSIOLOGICAL & METEOROLOGICAL FORMULAS
+         ========================================================= */
+      /**
+       * Stull (2011) Natural Wet-Bulb Temperature (Tw)
+       * @param {number} ta Air temperature (°C)
+       * @param {number} rh Relative humidity (%)
+       */
+      function calcStullTw(ta, rh) {
+        const clampedRh = Math.max(1, Math.min(100, rh));
+        return (
+          ta * Math.atan(0.151977 * Math.sqrt(clampedRh + 8.313659)) +
+          Math.atan(ta + clampedRh) -
+          Math.atan(clampedRh - 1.676331) +
+          0.00391838 * Math.pow(clampedRh, 1.5) * Math.atan(0.023101 * clampedRh) -
+          4.686035
+        );
+      }
+
+      /**
+       * Black Globe Temperature (Tg) & Outdoor WBGT (ISO 7243)
+       * @param {number} ta Air temperature (°C)
+       * @param {number} rh Relative humidity (%)
+       * @param {number} solar Shortwave radiation (W/m²)
+       * @param {number} wind Wind speed (m/s)
+       * @param {boolean} isShaded True if covered/shaded
+       */
+      function calcISO7243WBGT(ta, rh, solar, wind, isShaded) {
+        const tw = calcStullTw(ta, rh);
+        const sEff = isShaded ? 0.12 * solar : solar;
+        const vEff = Math.max(0.4, wind);
+        const tg = ta + (0.0149 * sEff) / (1 + 0.113 * Math.pow(vEff, 0.6));
+        const wbgt = 0.7 * tw + 0.2 * tg + 0.1 * ta;
+        return { tw, tg, wbgt };
+      }
+
+      /**
+       * ACGIH TLV Risk Tier & Work/Shade Regime
+       */
+      function evaluateACGIH(wbgt, workload, acclim) {
+        // Unacclimatized shift (-2.5°C action limit)
+        const acclimOffset = acclim === 'unacclimatized' ? -2.5 : 0;
+        // Workload baseline shift relative to Moderate (~300 W)
+        let workOffset = 0;
+        if (workload === 'light') workOffset = 2.0;
+        if (workload === 'heavy') workOffset = -2.0;
+
+        const eff = wbgt - acclimOffset - workOffset;
+
+        if (eff < 26.5) {
+          return {
+            tier: 'LOW RISK',
+            badgeClass: 'badge-muted',
+            kTier: 5.5,
+            sipIntervalMin: 20,
+            regimeTitle: 'Continuous Work — Standard Hydration',
+            regimeDesc: 'Normal pacing permitted. Maintain scheduled 20-minute sip intervals and monitor for fatigue.',
+            isAlert: false
+          };
+        }
+        if (eff < 29.5) {
+          return {
+            tier: 'MODERATE RISK',
+            badgeClass: 'badge-cobalt',
+            kTier: 7.5,
+            sipIntervalMin: 20,
+            regimeTitle: '75% Work / 25% Shade Rest per Hour',
+            regimeDesc: 'Enforce 15 minutes of shaded recovery each hour. Active cooling and scheduled hydration required.',
+            isAlert: false
+          };
+        }
+        if (eff < 31.5) {
+          return {
+            tier: 'HIGH RISK',
+            badgeClass: 'badge-orange',
+            kTier: 9.5,
+            sipIntervalMin: 15,
+            regimeTitle: '50% Work / 50% Shade Rest per Hour',
+            regimeDesc: 'Mandatory 30 minutes shaded rest per hour. Reduce heavy exertion and enforce 15-minute sip cadence.',
+            isAlert: true
+          };
+        }
+        return {
+          tier: 'EXTREME RISK',
+          badgeClass: 'badge-orange',
+          kTier: 11.5,
+          sipIntervalMin: 15,
+          regimeTitle: '25% Work / 75% Shade — Suspend Heavy Tasks',
+          regimeDesc: 'Critical thermal load. Limit exposure to essential light tasks with 45 min/hr shade or postpone until cooler hours.',
+          isAlert: true
+        };
+      }
+
+      /**
+       * NIOSH + ACSM Body-Mass Hydration & Dual Upper Safety Cap
+       */
+      function calcHydrationPlan(massKg, kTier, role, workload, durationHrs, sipIntervalMin) {
+        const roleMult = role === 'student' ? 0.95 : role === 'athlete' ? 1.20 : 1.10;
+        const workMult = workload === 'light' ? 0.90 : workload === 'heavy' ? 1.15 : 1.00;
+        const mRole = roleMult * workMult;
+
+        const rawHourly = massKg * kTier * mRole;
+        const nioshCap = 1000;
+        const hyponatremiaCap = 12 * massKg;
+
+        const hourlyTarget = Math.round(Math.min(rawHourly, nioshCap, hyponatremiaCap));
+        const totalMl = Math.round(hourlyTarget * durationHrs);
+        const sipMl = Math.round(hourlyTarget * (sipIntervalMin / 60));
+        const bottleRefills = Math.max(1, Math.ceil(totalMl / 750));
+        const maxSafeDeficit = Math.round(massKg * 20);
+
+        let capReason = 'Body-mass sweat-rate model';
+        if (hourlyTarget === Math.round(hyponatremiaCap) && rawHourly > hyponatremiaCap) {
+          capReason = `ACSM/NIOSH 12 mL/kg/hr hyponatremia cap (${Math.round(hyponatremiaCap)} mL/hr)`;
+        } else if (hourlyTarget === nioshCap && rawHourly > nioshCap) {
+          capReason = 'NIOSH 1000 mL/hr gastric absorption ceiling';
+        }
+
+        return {
+          hourlyTarget,
+          totalMl,
+          sipMl,
+          bottleRefills,
+          maxSafeDeficit,
+          capReason
+        };
+      }
+
+      /* =========================================================
+         6. WEATHER FETCHING (OPEN-METEO + CACHE + PRESET)
+         ========================================================= */
+      async function fetchWeatherForCoords(lat, lon, label, presetId = null) {
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${encodeURIComponent(lat)}&longitude=${encodeURIComponent(lon)}&hourly=temperature_2m,relative_humidity_2m,wind_speed_10m,shortwave_radiation&wind_speed_unit=ms&forecast_days=1&timezone=auto`;
+
+        try {
+          const res = await fetchWithTimeout(url, {}, 6000);
+          if (!res.ok) throw new Error('Weather API HTTP ' + res.status);
+          const data = await res.json();
+          if (!data.hourly || !Array.isArray(data.hourly.temperature_2m)) {
+            throw new Error('Malformed weather payload');
+          }
+
+          const hours = [];
+          const temperature_2m = [];
+          const relative_humidity_2m = [];
+          const wind_speed_10m = [];
+          const shortwave_radiation = [];
+
+          for (let h = 7; h <= 18; h++) {
+            hours.push(h);
+            temperature_2m.push(Number(data.hourly.temperature_2m[h] ?? 30));
+            relative_humidity_2m.push(Number(data.hourly.relative_humidity_2m[h] ?? 50));
+            wind_speed_10m.push(Number(data.hourly.wind_speed_10m[h] ?? 2));
+            shortwave_radiation.push(Number(data.hourly.shortwave_radiation[h] ?? 500));
+          }
+
+          const parsed = {
+            lat,
+            lon,
+            label,
+            source: 'LIVE OPEN-METEO',
+            fetchedAt: new Date().toISOString(),
+            hours,
+            temperature_2m,
+            relative_humidity_2m,
+            wind_speed_10m,
+            shortwave_radiation
+          };
+          saveJSON(LS_KEYS.WEATHER, parsed);
+          return parsed;
+        } catch (err) {
+          // Try cached weather if close to same label/coords
+          const cached = loadJSON(LS_KEYS.WEATHER);
+          if (cached && cached.hours && Math.abs(cached.lat - lat) < 0.5 && Math.abs(cached.lon - lon) < 0.5) {
+            return { ...cached, source: 'CACHED OFFLINE' };
+          }
+          // Fallback to preset if specified or nearest preset
+          const fallbackPreset = PRESETS[presetId] || PRESETS.amaravati;
+          return {
+            ...fallbackPreset,
+            lat,
+            lon,
+            label: label || fallbackPreset.label,
+            source: 'PRESET DIURNAL'
+          };
+        }
+      }
+
+      /* =========================================================
+         7. PLAN COMPUTATION & RENDERING (SCREEN 4)
+         ========================================================= */
+      function buildAndRenderPlan() {
+        const cfg = state.config;
+        const w = state.weather || { ...PRESETS.amaravati, source: 'PRESET DIURNAL' };
+        const isShaded = cfg.solar === 'shade';
+
+        // Compute hourly WBGT for 07:00..18:00
+        const hourlyPoints = w.hours.map((hr, idx) => {
+          const ta = w.temperature_2m[idx];
+          const rh = w.relative_humidity_2m[idx];
+          const wind = w.wind_speed_10m[idx];
+          const solar = w.shortwave_radiation[idx];
+          const { tw, tg, wbgt } = calcISO7243WBGT(ta, rh, solar, wind, isShaded);
+          return { hr, ta, rh, wind, solar, tw, tg, wbgt };
+        });
+
+        const endHour = Math.min(18, Math.ceil(cfg.startHour + cfg.duration));
+        const windowPoints = hourlyPoints.filter((p) => p.hr >= cfg.startHour && p.hr <= endHour);
+        const activePoints = windowPoints.length ? windowPoints : hourlyPoints.slice(0, 4);
+
+        // Peak in window
+        let peak = activePoints[0];
+        for (const p of activePoints) {
+          if (p.wbgt > peak.wbgt) peak = p;
+        }
+
+        const acgih = evaluateACGIH(peak.wbgt, cfg.workload, cfg.acclim);
+        const hydration = calcHydrationPlan(
+          cfg.massKg,
+          acgih.kTier,
+          cfg.role,
+          cfg.workload,
+          cfg.duration,
+          acgih.sipIntervalMin
+        );
+
+        // Generate chronological schedule
+        const schedule = generateSchedule(cfg.startHour, cfg.duration, acgih, hydration.sipMl);
+
+        state.plan = {
+          hourlyPoints,
+          windowPoints: activePoints,
+          peak,
+          acgih,
+          hydration,
+          schedule,
+          source: w.source
+        };
+
+        // Reset timer duration to prescribed sip interval if not running
+        if (!state.timer.running) {
+          state.timer.totalSeconds = acgih.sipIntervalMin * 60;
+          state.timer.remainingSeconds = state.timer.totalSeconds;
+          updateTimerUI();
+        }
+
+        renderDashboard();
+      }
+
+      function formatHourMin(totalMinutes) {
+        const h = Math.floor(totalMinutes / 60) % 24;
+        const m = Math.round(totalMinutes % 60);
+        return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0');
+      }
+
+      function generateSchedule(startHour, durationHrs, acgih, sipMl) {
+        const items = [];
+        const startMin = startHour * 60;
+        const totalMin = Math.round(durationHrs * 60);
+        const step = acgih.sipIntervalMin;
+
+        let idx = 0;
+        for (let offset = 0; offset <= totalMin; offset += step) {
+          const minOfDay = startMin + offset;
+          const timeStr = formatHourMin(minOfDay);
+          const minuteInHour = offset % 60;
+
+          // Shade break on the hour or half-hour depending on risk tier
+          let isShade = false;
+          if (offset > 0) {
+            if (acgih.tier === 'EXTREME RISK' && minuteInHour >= 15) isShade = true;
+            else if (acgih.tier === 'HIGH RISK' && minuteInHour >= 30) isShade = true;
+            else if (acgih.tier === 'MODERATE RISK' && minuteInHour === 40) isShade = true;
+          }
+
+          items.push({
+            id: `chk_${idx++}`,
+            timeStr,
+            offsetMin: offset,
+            type: isShade ? 'SHADE' : 'HYDRATE',
+            title: isShade ? 'SHADE + SIP' : 'HYDRATE',
+            desc: isShade
+              ? `Move to shade/shelter. Drink ${sipMl} mL cool water.`
+              : `Drink ${sipMl} mL water (${step}-min cadence).`
+          });
+        }
+        return items;
+      }
+
+      function renderDashboard() {
+        const { peak, acgih, hydration, windowPoints, schedule, source } = state.plan;
+        const cfg = state.config;
+
+        // Topbar subtitle
+        $('topbar-subtitle').textContent = `${cfg.label} • ${source}`;
+
+        // Hero WBGT Card
+        $('plan-peak-wbgt').textContent = peak.wbgt.toFixed(1);
+        $('plan-loc-meta').textContent = `${cfg.label} • ${String(cfg.startHour).padStart(2, '0')}:00–${formatHourMin((cfg.startHour + cfg.duration) * 60)} (${cfg.solar === 'shade' ? 'Shaded' : 'Direct Sun'})`;
+
+        const riskBadge = $('plan-risk-badge');
+        riskBadge.textContent = acgih.tier;
+        riskBadge.className = 'badge ' + acgih.badgeClass;
+
+        $('tel-hour').textContent = `${String(peak.hr).padStart(2, '0')}:00`;
+        $('tel-values').textContent = `Air ${peak.ta.toFixed(1)}°C • RH ${Math.round(peak.rh)}% • Solar ${Math.round(peak.solar)} W/m² • Wind ${peak.wind.toFixed(1)} m/s`;
+
+        const regimeBox = $('plan-regime-box');
+        regimeBox.classList.toggle('is-alert', acgih.isAlert);
+        $('plan-regime-title').textContent = acgih.regimeTitle;
+        $('plan-regime-desc').textContent = acgih.regimeDesc;
+
+        // Hydration Card
+        $('plan-hourly-badge').textContent = `${hydration.hourlyTarget} mL/hr`;
+        $('plan-total-ml').textContent = `${hydration.totalMl} mL`;
+        $('plan-sip-cadence').textContent = `${hydration.sipMl} mL`;
+        $('plan-sip-interval-lbl').textContent = `Per ${acgih.sipIntervalMin} min`;
+        $('plan-bottle-count').textContent = `${hydration.bottleRefills} x`;
+
+        $('plan-electrolyte-notice').style.display = cfg.duration >= 2.0 ? 'block' : 'none';
+        $('plan-safety-cap-note').textContent = `Safety Cap: ${hydration.capReason}. ACSM 2% Max Safe Deficit: ${hydration.maxSafeDeficit} mL (${cfg.massKg} kg).`;
+
+        // SVG Curve
+        renderThermalChart(windowPoints, peak);
+
+        // Schedule summary + list
+        const nextTime = schedule.length ? schedule[0].timeStr : '--:--';
+        $('schedule-summary-meta').textContent = `${schedule.length} checkpoints • First: ${nextTime} • Alerts & .ICS`;
+        renderSchedule(schedule);
+      }
+
+      /* =========================================================
+         8. INTERACTIVE SVG HOURLY THERMAL CURVE
+         ========================================================= */
+      function renderThermalChart(points, peak) {
+        const wrap = $('wbgt-chart-wrap');
+        const W = 370;
+        const H = 148;
+        const padL = 32;
+        const padR = 14;
+        const padT = 16;
+        const padB = 26;
+        const plotW = W - padL - padR;
+        const plotH = H - padT - padB;
+
+        const wbgts = points.map((p) => p.wbgt);
+        const minVal = Math.min(20, Math.floor(Math.min(...wbgts, 29.5) - 2));
+        const maxVal = Math.max(34, Math.ceil(Math.max(...wbgts, 29.5) + 2));
+        const range = Math.max(1, maxVal - minVal);
+
+        const xFor = (i) => (points.length === 1 ? padL + plotW / 2 : padL + (i / (points.length - 1)) * plotW);
+        const yFor = (val) => padT + plotH - ((val - minVal) / range) * plotH;
+
+        const threshY = yFor(29.5);
+
+        let polyPoints = '';
+        let nodesSvg = '';
+        let labelsSvg = '';
+
+        points.forEach((p, i) => {
+          const x = xFor(i);
+          const y = yFor(p.wbgt);
+          polyPoints += `${x.toFixed(1)},${y.toFixed(1)} `;
+
+          const isHigh = p.wbgt >= 29.5;
+          const nodeColor = isHigh ? '#FF4D00' : '#0057FF';
+          nodesSvg += `
+            <g class="chart-node-grp" data-idx="${i}" style="cursor:pointer;">
+              <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="13" fill="transparent" />
+              <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.5" fill="${nodeColor}" stroke="#141413" stroke-width="1.5" />
+            </g>`;
+
+          if (points.length <= 7 || i % 2 === 0 || i === points.length - 1) {
+            labelsSvg += `<text x="${x.toFixed(1)}" y="${H - 6}" text-anchor="middle" font-size="10" fill="#4A4842" font-family="Calibri, Carlito, sans-serif">${String(p.hr).padStart(2, '0')}</text>`;
+          }
+        });
+
+        const svg = `
+          <svg viewBox="0 0 ${W} ${H}" width="100%" height="auto" role="img" aria-label="Hourly WBGT Thermal Curve">
+            <rect x="${padL}" y="${padT}" width="${plotW}" height="${plotH}" fill="#EAE6DC" stroke="#141413" stroke-width="1.2" />
+            <line x1="${padL}" y1="${threshY.toFixed(1)}" x2="${W - padR}" y2="${threshY.toFixed(1)}" stroke="#FF4D00" stroke-width="1.5" stroke-dasharray="5,4" />
+            <text x="${padL + 4}" y="${(threshY - 4).toFixed(1)}" font-size="9.5" font-weight="700" fill="#FF4D00" font-family="Calibri, Carlito, sans-serif">29.5°C</text>
+            <text x="${padL - 4}" y="${padT + 9}" text-anchor="end" font-size="9.5" fill="#4A4842">${maxVal}°</text>
+            <text x="${padL - 4}" y="${padT + plotH}" text-anchor="end" font-size="9.5" fill="#4A4842">${minVal}°</text>
+            <polyline fill="none" stroke="#141413" stroke-width="2" points="${polyPoints.trim()}" />
+            ${nodesSvg}
+            ${labelsSvg}
+          </svg>
+        `;
+
+        wrap.innerHTML = svg;
+
+        const updateTip = (p) => {
+          $('chart-tip-hour').textContent = `${String(p.hr).padStart(2, '0')}:00 • WBGT ${p.wbgt.toFixed(1)}°C`;
+          $('chart-tip-data').textContent = `Air ${p.ta.toFixed(1)}°C • RH ${Math.round(p.rh)}% • ${Math.round(p.solar)} W/m²`;
+        };
+        updateTip(peak);
+
+        wrap.querySelectorAll('.chart-node-grp').forEach((el) => {
+          el.addEventListener('click', () => {
+            const idx = Number(el.getAttribute('data-idx'));
+            if (points[idx]) updateTip(points[idx]);
+          });
+        });
+      }
+
+      /* =========================================================
+         9. SCHEDULE & 3-LAYER OFFLINE REMINDER ENGINE
+         ========================================================= */
+      function renderSchedule(schedule) {
+        const container = $('schedule-list');
+        container.innerHTML = '';
+
+        schedule.forEach((item) => {
+          const isDone = Boolean(state.completedCheckpoints[item.id]);
+          const row = document.createElement('div');
+          row.className = `sched-item ${item.type === 'SHADE' ? 'is-shade' : 'is-hydrate'} ${isDone ? 'is-done' : ''}`;
+
+          row.innerHTML = `
+            <div class="sched-time num">${item.timeStr}</div>
+            <div class="sched-body">
+              <div class="sched-tag ${item.type === 'SHADE' ? 'is-orange' : 'is-cobalt'}">${item.title}</div>
+              <div class="sched-desc">${item.desc}</div>
+            </div>
+            <input type="checkbox" ${isDone ? 'checked' : ''} aria-label="Mark ${item.timeStr} complete" style="width:18px;height:18px;accent-color:#141413;" />
+          `;
+
+          const cb = row.querySelector('input');
+          cb.addEventListener('change', () => {
+            state.completedCheckpoints[item.id] = cb.checked;
+            row.classList.toggle('is-done', cb.checked);
+          });
+
+          container.appendChild(row);
+        });
+      }
+
+      function playHarmonicChime() {
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          const ctx = new AudioCtx();
+          const now = ctx.currentTime;
+          const freqs = [523.25, 659.25, 783.99]; // C5 - E5 - G5
+          freqs.forEach((freq, i) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now + i * 0.12);
+            gain.gain.setValueAtTime(0.001, now + i * 0.12);
+            gain.gain.exponentialRampToValueAtTime(0.16, now + i * 0.12 + 0.03);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.12 + 0.45);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + i * 0.12);
+            osc.stop(now + i * 0.12 + 0.5);
+          });
+        } catch (e) {
+          // Ignore audio errors if blocked by browser policy
+        }
+      }
+
+      function triggerHapticPulse() {
+        if (navigator.vibrate) {
+          try {
+            navigator.vibrate([140, 60, 140]);
+          } catch (e) {
+            // Ignore
+          }
+        }
+      }
+
+      async function fireReminderAlert(title, body) {
+        playHarmonicChime();
+        triggerHapticPulse();
+
+        if ('Notification' in window) {
+          if (Notification.permission === 'default') {
+            try {
+              await Notification.requestPermission();
+            } catch (e) {
+              // Ignore
+            }
+          }
+          if (Notification.permission === 'granted') {
+            try {
+              new Notification(title, { body });
+            } catch (e) {
+              // Ignore
+            }
+          }
+        }
+      }
+
+      function exportICS() {
+        if (!state.plan) return;
+        const now = new Date();
+        const pad = (n) => String(n).padStart(2, '0');
+        const datePrefix = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}`;
+
+        let lines = [
+          'BEGIN:VCALENDAR',
+          'VERSION:2.0',
+          'PRODID:-//ThermoSync//Field Heat & Hydration Manual//EN',
+          'CALSCALE:GREGORIAN'
+        ];
+
+        state.plan.schedule.forEach((item, idx) => {
+          const totalMin = state.config.startHour * 60 + item.offsetMin;
+          const hh = pad(Math.floor(totalMin / 60) % 24);
+          const mm = pad(totalMin % 60);
+          const endMin = totalMin + 5;
+          const eh = pad(Math.floor(endMin / 60) % 24);
+          const em = pad(endMin % 60);
+
+          lines.push(
+            'BEGIN:VEVENT',
+            `UID:thermosync-${datePrefix}-${idx}@fieldmanual`,
+            `DTSTART:${datePrefix}T${hh}${mm}00`,
+            `DTEND:${datePrefix}T${eh}${em}00`,
+            `SUMMARY:ThermoSync ${item.title} (${state.config.label})`,
+            `DESCRIPTION:${item.desc}`,
+            'BEGIN:VALARM',
+            'ACTION:DISPLAY',
+            `DESCRIPTION:ThermoSync ${item.title}`,
+            'TRIGGER:-PT0M',
+            'END:VALARM',
+            'END:VEVENT'
+          );
+        });
+
+        lines.push('END:VCALENDAR');
+        const blob = new Blob([lines.join('\r\n')], { type: 'text/calendar;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `thermosync-plan-${datePrefix}.ics`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
+
+      /* =========================================================
+         10. SIP TIMER ENGINE
+         ========================================================= */
+      function updateTimerUI() {
+        const mins = Math.floor(state.timer.remainingSeconds / 60);
+        const secs = state.timer.remainingSeconds % 60;
+        const formatted = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+        const label = $('sip-timer-label');
+        const resetBtn = $('btn-sip-reset');
+
+        if (state.timer.running) {
+          label.textContent = `Sip in ${formatted} (Pause)`;
+          resetBtn.style.display = 'inline-flex';
+        } else if (state.timer.remainingSeconds < state.timer.totalSeconds) {
+          label.textContent = `Resume ${formatted}`;
+          resetBtn.style.display = 'inline-flex';
+        } else {
+          label.textContent = `Start Sip Timer (${Math.round(state.timer.totalSeconds / 60)}m)`;
+          resetBtn.style.display = 'none';
+        }
+      }
+
+      function toggleSipTimer() {
+        if (state.timer.running) {
+          clearInterval(state.timer.intervalId);
+          state.timer.running = false;
+          updateTimerUI();
+          return;
+        }
+
+        // Request notification permission on user gesture
+        if ('Notification' in window && Notification.permission === 'default') {
+          Notification.requestPermission().catch(() => {});
+        }
+
+        state.timer.running = true;
+        updateTimerUI();
+
+        state.timer.intervalId = setInterval(() => {
+          state.timer.remainingSeconds -= 1;
+          if (state.timer.remainingSeconds <= 0) {
+            const sipMl = state.plan ? state.plan.hydration.sipMl : 200;
+            fireReminderAlert(
+              'ThermoSync Hydration Checkpoint',
+              `Drink ${sipMl} mL cool water now.`
+            );
+            state.timer.remainingSeconds = state.timer.totalSeconds;
+          }
+          updateTimerUI();
+        }, 1000);
+      }
+
+      function resetSipTimer() {
+        clearInterval(state.timer.intervalId);
+        state.timer.running = false;
+        state.timer.remainingSeconds = state.timer.totalSeconds;
+        updateTimerUI();
+      }
+
+      /* =========================================================
+         11. SDG 6 LEAFLET + OVERPASS WATER & SHADE FINDER
+         ========================================================= */
+      function ensureLeafletLoaded() {
+        if (typeof L !== 'undefined') return Promise.resolve(true);
+        return new Promise((resolve) => {
+          const css = document.createElement('link');
+          css.rel = 'stylesheet';
+          css.href = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css';
+          document.head.appendChild(css);
+
+          const script = document.createElement('script');
+          script.src = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js';
+          script.onload = () => resolve(typeof L !== 'undefined');
+          script.onerror = () => resolve(false);
+          document.head.appendChild(script);
+        });
+      }
+
+      function renderOfflineSchematicMap(lat, lon, label, pins) {
+        const mapEl = $('refill-map');
+        const W = 360;
+        const H = 220;
+        const cx = W / 2;
+        const cy = H / 2;
+        const scale = 22000;
+
+        let pinsSvg = '';
+        pins.slice(0, 6).forEach((p) => {
+          const px = Math.max(20, Math.min(W - 20, cx + (p.lon - lon) * scale));
+          const py = Math.max(20, Math.min(H - 20, cy - (p.lat - lat) * scale));
+          const color = p.isWater ? '#0057FF' : '#FF4D00';
+          pinsSvg += `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="7" fill="${color}" stroke="#141413" stroke-width="1.5" />`;
+        });
+
+        mapEl.innerHTML = `
+          <svg viewBox="0 0 ${W} ${H}" width="100%" height="100%" style="display:block;background:#EAE6DC;">
+            <circle cx="${cx}" cy="${cy}" r="85" fill="none" stroke="#141413" stroke-width="1" stroke-dasharray="4,4" opacity="0.35"/>
+            <circle cx="${cx}" cy="${cy}" r="45" fill="none" stroke="#141413" stroke-width="1" stroke-dasharray="4,4" opacity="0.35"/>
+            <line x1="0" y1="${cy}" x2="${W}" y2="${cy}" stroke="#141413" stroke-width="1" opacity="0.2"/>
+            <line x1="${cx}" y1="0" x2="${cx}" y2="${H}" stroke="#141413" stroke-width="1" opacity="0.2"/>
+            ${pinsSvg}
+            <circle cx="${cx}" cy="${cy}" r="6" fill="#141413" stroke="#F4F2EC" stroke-width="1.5"/>
+            <text x="10" y="18" font-size="10" font-weight="700" fill="#141413" font-family="Calibri, Carlito, sans-serif">OFFLINE RADAR VIEW (1.5 KM) — ${label}</text>
+          </svg>
+        `;
+      }
+
+      async function loadWaterAndShadeMap(forceRefresh = false) {
+        const { lat, lon, label } = state.config;
+        const locKey = `${lat.toFixed(4)},${lon.toFixed(4)}`;
+        const pinListEl = $('map-pin-list');
+        const srcLabel = $('map-source-label');
+
+        const hasLeaflet = await ensureLeafletLoaded();
+
+        if (hasLeaflet) {
+          if (!state.map.instance) {
+            state.map.instance = L.map('refill-map', { zoomControl: true }).setView([lat, lon], 15);
+            const tileLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+              attribution: '&copy; OpenStreetMap contributors',
+              maxZoom: 19
+            });
+            tileLayer.on('tileerror', () => {
+              srcLabel.textContent = 'Map tiles offline — vector pins active';
+            });
+            tileLayer.addTo(state.map.instance);
+            state.map.markersLayer = L.layerGroup().addTo(state.map.instance);
+          } else {
+            state.map.instance.setView([lat, lon], 15);
+          }
+
+          // Always invalidate size after panel becomes visible
+          requestAnimationFrame(() => {
+            setTimeout(() => {
+              if (state.map.instance) state.map.instance.invalidateSize(true);
+            }, 150);
+          });
+        }
+
+        if (state.map.loadedForKey === locKey && !forceRefresh) {
+          return;
+        }
+
+        srcLabel.textContent = 'Querying OSM Overpass (1.5 km)...';
+        if (hasLeaflet && state.map.markersLayer) {
+          state.map.markersLayer.clearLayers();
+          L.circleMarker([lat, lon], {
+            radius: 7,
+            color: '#141413',
+            weight: 2,
+            fillColor: '#141413',
+            fillOpacity: 1
+          }).bindPopup(`<strong>Active Location</strong><br/>${label}`).addTo(state.map.markersLayer);
+        }
+
+        const query = `[out:json][timeout:6];
+(
+  node["amenity"="drinking_water"](around:1500,${lat},${lon});
+  node["amenity"="shelter"](around:1500,${lat},${lon});
+  way["leisure"="park"](around:1500,${lat},${lon});
+);
+out center 15;`;
+
+        let pins = [];
+        let usedFallback = false;
+
+        try {
+          const res = await fetchWithTimeout('https://overpass-api.de/api/interpreter', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+            body: 'data=' + encodeURIComponent(query)
+          }, 6000);
+
+          if (!res.ok) throw new Error('Overpass HTTP ' + res.status);
+          const data = await res.json();
+          const elements = Array.isArray(data.elements) ? data.elements : [];
+
+          pins = elements.slice(0, 12).map((el) => {
+            const pLat = el.lat ?? el.center?.lat;
+            const pLon = el.lon ?? el.center?.lon;
+            const tags = el.tags || {};
+            const isWater = tags.amenity === 'drinking_water';
+            const kind = isWater ? 'WATER' : tags.amenity === 'shelter' ? 'SHELTER' : 'SHADE PARK';
+            const name = tags.name || (isWater ? 'Public Drinking Water' : tags.amenity === 'shelter' ? 'Public Shelter' : 'Shaded Park Area');
+            return { lat: pLat, lon: pLon, kind, name, isWater };
+          }).filter((p) => typeof p.lat === 'number' && typeof p.lon === 'number');
+
+          if (pins.length === 0) {
+            usedFallback = true;
+          }
+        } catch (err) {
+          usedFallback = true;
+        }
+
+        if (usedFallback) {
+          srcLabel.textContent = hasLeaflet
+            ? 'Offline Reference Pins (Overpass fallback)'
+            : 'Offline Schematic Radar (Map tiles unavailable)';
+          pins = [
+            { lat: lat + 0.0022, lon: lon + 0.0018, kind: 'WATER', name: 'Offline Reference Pin — Campus Drinking Water', isWater: true },
+            { lat: lat - 0.0019, lon: lon + 0.0025, kind: 'SHADE PARK', name: 'Offline Reference Pin — Shaded Courtyard', isWater: false },
+            { lat: lat + 0.0014, lon: lon - 0.0024, kind: 'SHELTER', name: 'Offline Reference Pin — Public Shade Shelter', isWater: false }
+          ];
+        } else {
+          srcLabel.textContent = `OSM Overpass: ${pins.length} station(s) within 1.5 km`;
+        }
+
+        state.map.loadedForKey = locKey;
+        pinListEl.innerHTML = '';
+
+        if (!hasLeaflet) {
+          renderOfflineSchematicMap(lat, lon, label, pins);
+        }
+
+        pins.slice(0, 6).forEach((pin) => {
+          const color = pin.isWater ? '#0057FF' : '#FF4D00';
+          let marker = null;
+          if (hasLeaflet && state.map.markersLayer) {
+            marker = L.circleMarker([pin.lat, pin.lon], {
+              radius: 7,
+              color: '#141413',
+              weight: 1.5,
+              fillColor: color,
+              fillOpacity: 0.9
+            }).bindPopup(`<strong>${pin.kind}</strong><br/>${pin.name}`).addTo(state.map.markersLayer);
+          }
+
+          const row = document.createElement('div');
+          row.className = 'map-pin-row';
+          row.style.cursor = marker ? 'pointer' : 'default';
+          row.innerHTML = `
+            <span><strong style="color:${color};">${pin.kind}</strong> — ${pin.name}</span>
+            <span class="num" style="color:var(--ink-muted);">${pin.lat.toFixed(3)}, ${pin.lon.toFixed(3)}</span>
+          `;
+          if (marker && state.map.instance) {
+            row.addEventListener('click', () => {
+              state.map.instance.setView([pin.lat, pin.lon], 16);
+              marker.openPopup();
+            });
+          }
+          pinListEl.appendChild(row);
+        });
+      }
+
+      /* =========================================================
+         12. NAVIGATION & SETUP INTERACTIONS
+         ========================================================= */
+      function showScreen(name) {
+        Object.keys(views).forEach((k) => {
+          views[k].classList.toggle('is-active', k === name);
+        });
+
+        const isPlan = name === 'plan';
+        $('bottom-dock').classList.toggle('is-hidden', !isPlan);
+        $('btn-replay-intro').style.display = isPlan ? 'inline-flex' : 'none';
+        $('btn-edit-setup').style.display = isPlan ? 'inline-flex' : 'none';
+
+        if (!isPlan) {
+          $('topbar-subtitle').textContent = 'Field Heat & Hydration Manual';
+        }
+        $('main-scroll').scrollTop = 0;
+      }
+
+      function syncSetupUIFromConfig() {
+        const cfg = state.config;
+        $('city-search-input').value = cfg.label;
+        $('setup-loc-status').textContent = `${cfg.lat.toFixed(2)}, ${cfg.lon.toFixed(2)}`;
+
+        document.querySelectorAll('.preset-btn').forEach((btn) => {
+          btn.classList.toggle('is-selected', btn.getAttribute('data-preset') === cfg.presetId);
+        });
+
+        const segMap = {
+          role: cfg.role,
+          workload: cfg.workload,
+          solar: cfg.solar,
+          acclim: cfg.acclim
+        };
+        Object.keys(segMap).forEach((seg) => {
+          const grp = document.querySelector(`.seg-group[data-seg="${seg}"]`);
+          if (!grp) return;
+          grp.querySelectorAll('.seg-btn').forEach((b) => {
+            b.classList.toggle('is-active', b.getAttribute('data-val') === segMap[seg]);
+          });
+        });
+
+        updateMassDisplay();
+        $('select-start-hour').value = String(cfg.startHour);
+        $('select-duration').value = String(cfg.duration);
+      }
+
+      function updateMassDisplay() {
+        const kg = state.config.massKg;
+        const lbs = Math.round(kg * 2.20462);
+        $('mass-display').textContent = `${kg} kg / ${lbs} lbs`;
+        $('mass-deficit-hint').textContent = `Max Safe Deficit: ${kg * 20} mL`;
+      }
+
+      /* =========================================================
+         13. EVENT BINDINGS
+         ========================================================= */
+      function bindEvents() {
+        window.addEventListener('online', updateNetworkChip);
+        window.addEventListener('offline', updateNetworkChip);
+
+        // Welcome 3-slide carousel + Get Started / Skip
+        const carousel = $('intro-carousel');
+        const dots = document.querySelectorAll('.intro-dot');
+        const goToSlide = (idx) => {
+          if (!carousel) return;
+          const slideW = carousel.clientWidth + 10;
+          carousel.scrollTo({ left: idx * slideW, behavior: 'smooth' });
+          dots.forEach((d, i) => d.classList.toggle('is-active', i === idx));
+        };
+
+        if (carousel) {
+          carousel.addEventListener('scroll', () => {
+            const slideW = Math.max(1, carousel.clientWidth + 10);
+            const activeIdx = Math.round(carousel.scrollLeft / slideW);
+            dots.forEach((d, i) => d.classList.toggle('is-active', i === activeIdx));
+          }, { passive: true });
+        }
+
+        dots.forEach((dot) => {
+          dot.addEventListener('click', () => goToSlide(Number(dot.getAttribute('data-slide'))));
+        });
+
+        document.querySelectorAll('.intro-next-btn').forEach((btn) => {
+          btn.addEventListener('click', () => goToSlide(Number(btn.getAttribute('data-next'))));
+        });
+
+        const proceedFromWelcome = () => {
+          if (localStorage.getItem(LS_KEYS.TOS) === 'accepted') {
+            showScreen('setup');
+          } else {
+            showScreen('tos');
+          }
+        };
+
+        $('btn-welcome-start').addEventListener('click', proceedFromWelcome);
+        $('btn-welcome-skip').addEventListener('click', proceedFromWelcome);
+
+        // ToS checkbox gate
+        $('tos-checkbox').addEventListener('change', (e) => {
+          $('btn-tos-accept').disabled = !e.target.checked;
+        });
+
+        $('btn-tos-accept').addEventListener('click', () => {
+          localStorage.setItem(LS_KEYS.TOS, 'accepted');
+          showScreen('setup');
+        });
+
+        // Header replay & edit
+        $('btn-replay-intro').addEventListener('click', () => {
+          goToSlide(0);
+          showScreen('welcome');
+        });
+        $('btn-edit-setup').addEventListener('click', () => showScreen('setup'));
+
+        // Segmented controls
+        document.querySelectorAll('.seg-group').forEach((grp) => {
+          const key = grp.getAttribute('data-seg');
+          grp.querySelectorAll('.seg-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              grp.querySelectorAll('.seg-btn').forEach((b) => b.classList.remove('is-active'));
+              btn.classList.add('is-active');
+              state.config[key] = btn.getAttribute('data-val');
+            });
+          });
+        });
+
+        // Mass stepper
+        $('btn-mass-dec').addEventListener('click', () => {
+          state.config.massKg = Math.max(40, state.config.massKg - 1);
+          updateMassDisplay();
+        });
+        $('btn-mass-inc').addEventListener('click', () => {
+          state.config.massKg = Math.min(140, state.config.massKg + 1);
+          updateMassDisplay();
+        });
+
+        // Presets
+        document.querySelectorAll('.preset-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-preset');
+            const p = PRESETS[id];
+            if (!p) return;
+            state.config.lat = p.lat;
+            state.config.lon = p.lon;
+            state.config.label = p.label;
+            state.config.presetId = id;
+            $('city-autocomplete').classList.remove('is-open');
+            syncSetupUIFromConfig();
+          });
+        });
+
+        // Debounced City Search (Open-Meteo Geocoding API)
+        let searchTimer = null;
+        $('city-search-input').addEventListener('input', (e) => {
+          const q = e.target.value.trim();
+          clearTimeout(searchTimer);
+          const listEl = $('city-autocomplete');
+          if (q.length < 2) {
+            listEl.classList.remove('is-open');
+            return;
+          }
+          searchTimer = setTimeout(async () => {
+            try {
+              const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=5&language=en&format=json`;
+              const res = await fetchWithTimeout(url, {}, 6000);
+              if (!res.ok) throw new Error('Geocoding failed');
+              const data = await res.json();
+              const results = Array.isArray(data.results) ? data.results : [];
+              listEl.innerHTML = '';
+              if (!results.length) {
+                listEl.classList.remove('is-open');
+                return;
+              }
+              results.forEach((r) => {
+                const label = [r.name, r.admin1, r.country_code].filter(Boolean).join(', ');
+                const item = document.createElement('div');
+                item.className = 'autocomplete-item';
+                item.innerHTML = `<span>${label}</span><span class="num" style="font-size:11px;color:var(--ink-muted);">${r.latitude.toFixed(2)}, ${r.longitude.toFixed(2)}</span>`;
+                item.addEventListener('click', () => {
+                  state.config.lat = r.latitude;
+                  state.config.lon = r.longitude;
+                  state.config.label = label;
+                  state.config.presetId = null;
+                  listEl.classList.remove('is-open');
+                  syncSetupUIFromConfig();
+                });
+                listEl.appendChild(item);
+              });
+              listEl.classList.add('is-open');
+            } catch (err) {
+              listEl.classList.remove('is-open');
+            }
+          }, 350);
+        });
+
+        // Live GPS + Open-Meteo Weather Forecast + IP Fallback on Hardware Unavailable
+        $('btn-live-gps').addEventListener('click', async () => {
+          const gpsBtn = $('btn-live-gps');
+          const statusEl = $('setup-loc-status');
+
+          const applyCoordsAndFetch = async (lat, lon, label, modeLabel) => {
+            state.config.lat = lat;
+            state.config.lon = lon;
+            state.config.label = label;
+            state.config.presetId = null;
+            syncSetupUIFromConfig();
+            statusEl.textContent = `${modeLabel} — fetching Open-Meteo...`;
+            state.weather = await fetchWeatherForCoords(lat, lon, label, null);
+            const curHr = Math.min(18, Math.max(7, new Date().getHours()));
+            const idx = Math.max(0, state.weather.hours.indexOf(curHr));
+            const temp = state.weather.temperature_2m[idx];
+            statusEl.textContent = `${modeLabel} • ${temp.toFixed(1)}°C (${state.weather.source})`;
+          };
+
+          gpsBtn.disabled = true;
+          statusEl.textContent = 'Acquiring GPS...';
+
+          const tryIpFallback = async (reason) => {
+            try {
+              statusEl.textContent = `${reason} — trying network geo...`;
+              const res = await fetchWithTimeout('https://get.geojs.io/v1/ip/geo.json', {}, 4500);
+              if (!res.ok) throw new Error('IP geo HTTP ' + res.status);
+              const geo = await res.json();
+              const lat = parseFloat(geo.latitude);
+              const lon = parseFloat(geo.longitude);
+              if (Number.isNaN(lat) || Number.isNaN(lon)) throw new Error('Invalid IP geo');
+              const label = [geo.city, geo.region, geo.country_code].filter(Boolean).join(', ') || `NetGeo (${lat.toFixed(2)}, ${lon.toFixed(2)})`;
+              await applyCoordsAndFetch(lat, lon, label, 'Network Geo');
+            } catch (e) {
+              statusEl.textContent = `${reason} — use city search or preset`;
+            } finally {
+              gpsBtn.disabled = false;
+            }
+          };
+
+          if (!navigator.geolocation) {
+            await tryIpFallback('GPS unsupported');
+            return;
+          }
+
+          navigator.geolocation.getCurrentPosition(
+            async (pos) => {
+              const lat = pos.coords.latitude;
+              const lon = pos.coords.longitude;
+              await applyCoordsAndFetch(lat, lon, `GPS (${lat.toFixed(2)}, ${lon.toFixed(2)})`, 'GPS locked');
+              gpsBtn.disabled = false;
+            },
+            async (err) => {
+              if (err && err.code === 1) {
+                statusEl.textContent = window.isSecureContext
+                  ? 'GPS permission denied — use search or preset'
+                  : 'HTTPS/localhost required for GPS — use search or preset';
+                gpsBtn.disabled = false;
+              } else if (err && err.code === 3) {
+                await tryIpFallback('GPS timeout');
+              } else {
+                await tryIpFallback('GPS unavailable');
+              }
+            },
+            { enableHighAccuracy: false, timeout: 8000, maximumAge: 300000 }
+          );
+        });
+
+        // Compute Plan
+        $('btn-compute-plan').addEventListener('click', async () => {
+          const btn = $('btn-compute-plan');
+          btn.disabled = true;
+          btn.textContent = 'Loading Micro-Climate...';
+
+          state.config.startHour = Number($('select-start-hour').value);
+          state.config.duration = Number($('select-duration').value);
+          saveJSON(LS_KEYS.CONFIG, state.config);
+
+          state.weather = await fetchWeatherForCoords(
+            state.config.lat,
+            state.config.lon,
+            state.config.label,
+            state.config.presetId
+          );
+
+          buildAndRenderPlan();
+          showScreen('plan');
+
+          if ($('map-panel').classList.contains('is-open')) {
+            loadWaterAndShadeMap(true);
+          }
+
+          btn.disabled = false;
+          btn.textContent = 'Compute Field Heat & Hydration Plan';
+        });
+
+        // Telemetry info toggle
+        $('btn-toggle-telemetry').addEventListener('click', () => {
+          $('telemetry-drawer').classList.toggle('is-open');
+        });
+
+        // Map toggle
+        $('btn-toggle-map').addEventListener('click', () => {
+          const panel = $('map-panel');
+          const willOpen = !panel.classList.contains('is-open');
+          panel.classList.toggle('is-open', willOpen);
+          $('btn-toggle-map').textContent = willOpen ? 'Hide Map' : 'Open Map';
+          if (willOpen) {
+            loadWaterAndShadeMap(false);
+          }
+        });
+
+        $('btn-refresh-map').addEventListener('click', () => loadWaterAndShadeMap(true));
+
+        // 3-Layer Reminder buttons
+        $('btn-test-alert').addEventListener('click', () => {
+          const sipMl = state.plan ? state.plan.hydration.sipMl : 200;
+          fireReminderAlert('ThermoSync Test Alert', `Hydration checkpoint: Drink ${sipMl} mL cool water.`);
+        });
+        $('btn-export-ics').addEventListener('click', exportICS);
+
+        // Sip Timer
+        $('btn-sip-timer').addEventListener('click', toggleSipTimer);
+        $('btn-sip-reset').addEventListener('click', resetSipTimer);
+
+        // Triage Modal
+        $('btn-open-triage').addEventListener('click', () => {
+          $('triage-modal').classList.add('is-open');
+        });
+        $('btn-close-triage').addEventListener('click', () => {
+          $('triage-modal').classList.remove('is-open');
+        });
+        $('triage-modal').addEventListener('click', (e) => {
+          if (e.target === $('triage-modal')) {
+            $('triage-modal').classList.remove('is-open');
+          }
+        });
+      }
+
+      /* =========================================================
+         14. INITIALIZATION & SERVICE WORKER REGISTRATION
+         ========================================================= */
+      function init() {
+        updateNetworkChip();
+        bindEvents();
+
+        const savedConfig = loadJSON(LS_KEYS.CONFIG);
+        if (savedConfig) {
+          state.config = { ...state.config, ...savedConfig };
+        }
+        syncSetupUIFromConfig();
+
+        const tosAccepted = localStorage.getItem(LS_KEYS.TOS) === 'accepted';
+        if (!tosAccepted) {
+          showScreen('welcome');
+        } else if (savedConfig) {
+          const cachedWeather = loadJSON(LS_KEYS.WEATHER);
+          state.weather = cachedWeather || { ...PRESETS[state.config.presetId || 'amaravati'], source: 'PRESET DIURNAL' };
+          buildAndRenderPlan();
+          showScreen('plan');
+        } else {
+          showScreen('setup');
+        }
+
+        if ('serviceWorker' in navigator) {
+          navigator.serviceWorker.register('./sw.js').catch(() => {
+            // Ignore SW registration failure on unsupported origins
+          });
+        }
+      }
+
+      document.addEventListener('DOMContentLoaded', init);
+    })();
+  </script>
+</body>
+</html>

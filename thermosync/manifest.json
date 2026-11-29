@@ -1,0 +1,26 @@
+{
+  "name": "ThermoSync Field Manual",
+  "short_name": "ThermoSync",
+  "description": "Offline-first Field Heat & Hydration Manual (ISO 7243 WBGT, NIOSH, ACGIH) aligned with UN SDG 13, 3, and 6.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F4F2EC",
+  "theme_color": "#F4F2EC",
+  "categories": ["health", "utilities", "weather"],
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='28' fill='%23F4F2EC'/%3E%3Crect x='12' y='12' width='168' height='168' rx='20' fill='none' stroke='%23141413' stroke-width='6'/%3E%3Ccircle cx='96' cy='76' r='30' fill='none' stroke='%23FF4D00' stroke-width='7'/%3E%3Cpath d='M96 34v10M96 108v10M54 76h10M128 76h10M66 46l7 7M119 99l7 7M126 46l-7 7M73 99l-7 7' stroke='%23FF4D00' stroke-width='6' stroke-linecap='round'/%3E%3Cpath d='M96 116c-14 16-24 27-24 38a24 24 0 0 0 48 0c0-11-10-22-24-38z' fill='%230057FF' stroke='%23141413' stroke-width='5'/%3E%3C/svg%3E",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='72' fill='%23F4F2EC'/%3E%3Crect x='28' y='28' width='456' height='456' rx='52' fill='none' stroke='%23141413' stroke-width='14'/%3E%3Ccircle cx='256' cy='200' r='82' fill='none' stroke='%23FF4D00' stroke-width='18'/%3E%3Cpath d='M256 86v28M256 286v28M142 200h28M342 200h28M175 119l20 20M317 261l20 20M337 119l-20 20M195 261l-20 20' stroke='%23FF4D00' stroke-width='16' stroke-linecap='round'/%3E%3Cpath d='M256 308c-38 44-64 74-64 104a64 64 0 0 0 128 0c0-30-26-60-64-104z' fill='%230057FF' stroke='%23141413' stroke-width='12'/%3E%3C/svg%3E",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
