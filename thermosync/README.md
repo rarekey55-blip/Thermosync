@@ -1,4 +1,4 @@
-# ThermoSync — Field Heat & Hydration Manual
+# ThermoSync — Field Heat & Hydration Manual (online deplyoment: Online Deployment(netlify) : https://thermosyncproject.netlify.app/)
 
 **Acodemic × KeebsforWater Global SDG Hackathon**  
 An offline-first, zero-build Progressive Web App (PWA) engineered as a ruggedized **"Solar Paper & Industrial Instrument"** field manual for outdoor workers, students, and athletes facing extreme heat stress.
@@ -75,7 +75,5 @@ python3 -m http.server 8080
 
 Then open `http://localhost:8080` (or the port printed by `serve`).
 
-### Vercel Deployment
-1. Push the repository (`index.html`, `manifest.json`, `sw.js`, `README.md`) to GitHub, GitLab, or Bitbucket.
-2. Import the repository in **Vercel** with Framework Preset set to **Other** (no build command, output directory `.`).
-3. Deploy—HTTPS is provisioned automatically, enabling full PWA installation, Service Worker caching, Geolocation, and Notification APIs.
+
+
